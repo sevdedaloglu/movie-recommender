@@ -1,6 +1,6 @@
 # Movie recommender
 
-Sevde Daloğlu · course 413
+Sevde Daloğlu · group 11-413a · course 413
 
 Repository: https://github.com/sevdedaloglu/movie-recommender
 

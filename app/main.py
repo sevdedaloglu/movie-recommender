@@ -91,7 +91,7 @@ def build_app(*, load_on_startup: bool = True) -> FastAPI:
     app = FastAPI(
         title="Movie recommender",
         version="1.0.0",
-        description="Sevde Daloğlu · course 413. Classic, heuristic, and two-tower movie recommendations.",
+        description="Sevde Daloğlu · group 11-413a · course 413. Classic, heuristic, and two-tower movie recommendations.",
         lifespan=lifespan,
     )
 

@@ -1,6 +1,7 @@
 # Recommender System and ML API
 
 **Student:** Sevde Daloğlu  
+**Group:** 11-413a  
 **Course:** 413  
 **Service:** movie recommendations  
 **Dataset:** MovieLens ml-latest-small (GroupLens), 610 users, 9,742 movies, 100,836 ratings  
