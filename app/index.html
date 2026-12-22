@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Movie shelf · Sevde Daloğlu</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1915;
+      --muted: #5e584f;
+      --line: #e4dccf;
+      --paper: #f6f1e8;
+      --card: #fffdf8;
+      --accent: #8c3a2f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+    header h1 { font-size: 2.2rem; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.03em; }
+    header p { margin: 0; color: var(--muted); }
+    a { color: var(--accent); }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 18px;
+    }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; }
+    form, .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+    input, select, button {
+      font: inherit;
+      color: var(--ink);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    button { background: var(--ink); color: white; cursor: pointer; }
+    button:hover { background: var(--accent); }
+    ul { list-style: none; padding: 0; margin: 14px 0 0; }
+    li { padding: 10px 0; border-top: 1px solid var(--line); }
+    li strong { display: block; }
+    .meta { color: var(--muted); font-size: 0.92rem; }
+    .note { margin-top: 10px; color: var(--accent); }
+    .genres { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .genres label { flex-direction: row; align-items: center; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Movie shelf</h1>
+      <p>Sevde Daloğlu · recommendation API for course 413. Interactive docs live at <a href="/docs">/docs</a>.</p>
+    </header>
+
+    <section>
+      <h2>For a user</h2>
+      <form id="user-form">
+        <label>User id <input id="user-id" type="number" min="1" value="1" required /></label>
+        <label>Shelf
+          <select id="user-strategy">
+            <option value="hybrid">Hybrid</option>
+            <option value="two_tower">Two-tower</option>
+            <option value="content">Content</option>
+            <option value="item">Item collaborative</option>
+            <option value="user">User collaborative</option>
+            <option value="also_liked">Also liked</option>
+            <option value="because_recent">Because you watched</option>
+            <option value="recent">Recently rated</option>
+            <option value="popular">Popular</option>
+          </select>
+        </label>
+        <button type="submit">Recommend</button>
+      </form>
+      <p id="user-note" class="note" hidden></p>
+      <ul id="user-results"></ul>
+    </section>
+
+    <section>
+      <h2>Cold start</h2>
+      <p class="meta">No history yet. Pick a few genres, the same way an onboarding survey would.</p>
+      <form id="genre-form">
+        <div class="genres" id="genres">
+          <label><input type="checkbox" value="Action" checked /> Action</label>
+          <label><input type="checkbox" value="Adventure" /> Adventure</label>
+          <label><input type="checkbox" value="Animation" checked /> Animation</label>
+          <label><input type="checkbox" value="Comedy" /> Comedy</label>
+          <label><input type="checkbox" value="Drama" /> Drama</label>
+          <label><input type="checkbox" value="Romance" /> Romance</label>
+          <label><input type="checkbox" value="Sci-Fi" /> Sci-Fi</label>
+          <label><input type="checkbox" value="Thriller" /> Thriller</label>
+        </div>
+        <button type="submit">Use these genres</button>
+      </form>
+      <p id="genre-note" class="note" hidden></p>
+      <ul id="genre-results"></ul>
+    </section>
+
+    <section>
+      <h2>Around one movie</h2>
+      <form id="movie-form">
+        <label>Movie id <input id="movie-id" type="number" min="1" value="1" required /></label>
+        <label>Shelf
+          <select id="movie-strategy">
+            <option value="content">Similar content</option>
+            <option value="item">Similar ratings</option>
+            <option value="also_liked">Also liked</option>
+            <option value="same_genre">Same genre</option>
+          </select>
+        </label>
+        <button type="submit">Find neighbors</button>
+      </form>
+      <p id="movie-note" class="note" hidden></p>
+      <ul id="movie-results"></ul>
+    </section>
+  </main>
+  <script>
+    function render(listId, noteId, payload) {
+      const list = document.getElementById(listId);
+      const note = document.getElementById(noteId);
+      list.replaceChildren();
+      if (payload.note || payload.fallback) {
+        note.hidden = false;
+        note.textContent = payload.note || ("Fallback: " + payload.fallback);
+      } else {
+        note.hidden = true;
+        note.textContent = "";
+      }
+      for (const item of payload.items || []) {
+        const li = document.createElement("li");
+        li.innerHTML = "<strong></strong><span class='meta'></span>";
+        li.querySelector("strong").textContent = item.title + "  ·  " + item.movie_id;
+        li.querySelector("span").textContent = item.genres + " — " + item.why;
+        list.appendChild(li);
+      }
+    }
+
+    async function postJSON(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Request failed");
+      return payload;
+    }
+
+    async function getJSON(url) {
+      const response = await fetch(url);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Request failed");
+      return payload;
+    }
+
+    document.getElementById("user-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const userId = document.getElementById("user-id").value;
+      const strategy = document.getElementById("user-strategy").value;
+      try {
+        render("user-results", "user-note", await getJSON(`/recommend/user/${strategy}/${userId}?k=8`));
+      } catch (error) {
+        render("user-results", "user-note", { note: error.message, items: [] });
+      }
+    });
+
+    document.getElementById("genre-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const genres = [...document.querySelectorAll("#genres input:checked")].map((node) => node.value);
+      try {
+        render("genre-results", "genre-note", await postJSON("/recommend/onboarding", { genres, k: 8 }));
+      } catch (error) {
+        render("genre-results", "genre-note", { note: error.message, items: [] });
+      }
+    });
+
+    document.getElementById("movie-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const movieId = document.getElementById("movie-id").value;
+      const strategy = document.getElementById("movie-strategy").value;
+      try {
+        render("movie-results", "movie-note", await getJSON(`/recommend/movie/${strategy}/${movieId}?k=8`));
+      } catch (error) {
+        render("movie-results", "movie-note", { note: error.message, items: [] });
+      }
+    });
+  </script>
+</body>
+</html>
